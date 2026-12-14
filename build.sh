@@ -26,6 +26,8 @@ VERSION=$(.venv/bin/python -c "import re;print(re.search(r'^VERSION = \"(.+)\"',
   --target-arch universal2 \
   main.py
 /usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" dist/TrompeTek.app/Contents/Info.plist
+codesign --force --deep --sign - dist/TrompeTek.app     # re-sign (ad hoc) after the plist edit
+codesign --verify --deep --strict dist/TrompeTek.app
 
 echo "== zip"
 rm -f dist/TrompeTek-macOS.zip
