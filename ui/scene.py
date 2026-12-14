@@ -245,12 +245,7 @@ class Scene:
         # ruler (elevation above chamber water surface)
         self._ruler(st)
 
-        # banner
-        ttl = "RUNNING" if res.running else "FAILED" if res.worst == "FAIL" else "NOT RUNNING"
-        col = T.FG if res.running else T.RED
-        if res.running and res.worst == "WARN":
-            ttl, col = "RUNNING (with problems)", T.ORANGE
-        c.create_text(W - 10, 14, text=ttl, anchor="ne", fill=col, font=T.FONT_BIG, tags=st)
+        # running state, time speed, game clock and MWh are on the panel's top board (app.py)
 
     def _line_in_pts(self):
         g = self.g
@@ -550,9 +545,6 @@ class Scene:
                 xe, ye = self._exhaust_pts()[4:6]
                 self.parts.append(dict(kind="exh", x=xe, y=ye, life=0.6))
             self.energy_j += gen.power_electric * dt          # simulated seconds: ×1 = real time
-        mwh = self.energy_j / 3.6e9
-        self._rich(g["x_gin"] + 8, g["y_gen"] + 57, [("r", f"{mwh:,.{4 if mwh < 1 else 2}f} MWh"), " produced"],
-                   tags=dyn)
 
         # ---- gauge needle --------------------------------------------------
         gx, gy, gr, frac = g["gauge"]
@@ -574,12 +566,6 @@ class Scene:
                 while yy < yh + 8:
                     c.create_line(tx, yy, tx, yy + 2, fill=T.BG, tags=dyn)
                     yy += 9
-
-        # time readout + game clock (elapsed game hours)
-        sc = self.time_scale
-        tid = c.create_text(8, 12, text=f"TIME ×{sc:g}" + ("  (real time)" if sc == 1 else ""), anchor="w",
-                            fill=T.LABEL, font=T.FONT_SMALL_B, tags=dyn)
-        self._rich(c.bbox(tid)[2] + 4, 12, ["· ", ("r", game_clock(self.game_s)), " elapsed"], size="small", tags=dyn)
 
         self._animate_failures(ids, dtc)
         self._update_parts(dtc, dt)

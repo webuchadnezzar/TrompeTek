@@ -87,8 +87,8 @@ real-world sites are in `physics/library.py`.
     gauge placement, and the menu clicks.
 12. **Fixed window size** of about 1300 × 850. It may not fit a small laptop screen
     and can't be resized.
-13. **The status banner is cut off** in SVG exports. Probably only the export
-    renderer; to confirm in the real app.
+13. **(Resolved) Status banner cut off in SVG exports.** The running state moved off
+    the drawing to the board at the top of the right panel.
 14. **Particle performance not measured.** Up to 400 bubbles and 600 particles
     redraw at 30 fps on the Tk canvas.
 15. **The app is unsigned** and has had no security review (see SECURITY.md). The first

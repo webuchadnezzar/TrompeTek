@@ -15,7 +15,7 @@ from physics.model import to_dict, from_dict, MODEL_VERSION
 from physics.library import SITES
 from . import theme as T
 from .controls import MAIN, ENVIRONMENT, GENERATOR, OTHER, Action, advanced, nudge, show
-from .scene import Scene
+from .scene import Scene, game_clock
 
 CANVAS_W, CANVAS_H = 880, 540
 FPS = 30
@@ -96,6 +96,10 @@ class App:
         self.log.pack(side="left", padx=(6, 0))
         # right panel: every adjustable row on top, settings pinned to the bottom, help (H) laid over both.
         # height=1 lets the panel stretch to the left column's height instead of setting the window's.
+        # game title + status board (running state, time speed, game clock, MWh) on top of the panel
+        self.board = tk.Text(right, width=56, height=5, **txt)
+        self.board.pack(side="top", fill="x", pady=(0, 6))
+        self._board_key = None
         self.settings = tk.Text(right, width=56, height=5, **txt)
         self.settings.pack(side="bottom", fill="x", pady=(6, 0))
         self.menu = tk.Text(right, width=56, height=1, **txt)
@@ -103,13 +107,14 @@ class App:
         self.help = tk.Text(right, **{**txt, "highlightthickness": 2, "highlightbackground": T.FG,
                                       "padx": 8, "pady": 8})
         for w, bold in ((self.readouts, T.FONT_SMALL_B), (self.log, T.FONT_SMALL_B), (self.menu, T.FONT_SMALL_B),
-                        (self.settings, T.FONT_SMALL_B), (self.help, T.FONT_SMALL_B)):
+                        (self.settings, T.FONT_SMALL_B), (self.help, T.FONT_SMALL_B), (self.board, T.FONT_SMALL_B)):
             for col, tag in ((T.RED, "FAIL"), (T.ORANGE, "WARN"), (T.CYAN, "INFO"), (T.FG, "OK"),
                              (T.DIM, "dim"), (T.YELLOW, "hi"), (T.WHITE, "white"), (T.LABEL, "lab")):
                 w.tag_configure(tag, foreground=col)
             w.tag_configure("val", foreground=T.VALUE, font=bold)    # values the player sets: bold green
             w.tag_configure("res", foreground=T.LABEL, font=bold)    # values the model computes: bold yellow
             w.tag_configure("big", font=T.FONT_BIG)
+            w.tag_configure("bold", font=bold)
             w.tag_configure("sel", background=T.FG, foreground=T.BG)
 
         self.overlay = tk.Text(left, bg=T.BG, fg=T.FG, font=T.FONT_SMALL, wrap="word", relief="flat",
@@ -225,6 +230,7 @@ class App:
         self._last_t = now
         self.scene.time_scale = T.TIME_SCALES[self.time_i]
         self.scene.tick(dt)
+        self._draw_board()
         self.root.after(int(1000 / FPS), self._loop)
 
     # ------------------------------------------------------------- events --
@@ -442,8 +448,6 @@ class App:
         m = self.menu
         self._clear(m)
         self._click_n = 0
-        m.insert("end", " TROMPETEK", ("big",))
-        m.insert("end", f"  v{VERSION}  sandbox\n", ("dim",))
         g = 0
         sel_line = None
         cur = self.page
@@ -479,6 +483,42 @@ class App:
         if sel_line:
             m.see(f"{sel_line}.0")
         self._draw_settings()
+
+    def status(self):
+        """(text, colour tag) for the running state shown on the board."""
+        r = self.res
+        if r.running:
+            return ("RUNNING (with problems)", "WARN") if r.worst == "WARN" else ("RUNNING", "OK")
+        return ("FAILED", "FAIL") if r.worst == "FAIL" else ("NOT RUNNING", "FAIL")
+
+    def _draw_board(self):
+        """Game title, then the running state, time speed, game clock and MWh produced.
+        Redrawn only when something on it changes (it is called every frame)."""
+        if not getattr(self, "res", None):
+            return
+        sc = self.scene
+        ttl, tag = self.status()
+        speed = f"×{sc.time_scale:g}" + ("  (real time)" if sc.time_scale == 1 else "")
+        mwh = sc.energy_j / 3.6e9
+        key = (ttl, speed, game_clock(sc.game_s), f"{mwh:,.{4 if mwh < 1 else 2}f} MWh")
+        if key == self._board_key:
+            return
+        self._board_key = key
+        b = self.board
+        b.config(state="normal")
+        b.delete("1.0", "end")
+        b.insert("end", " TROMPETEK", ("big",))
+        b.insert("end", f"  v{VERSION}  sandbox\n", ("dim",))
+        b.insert("end", f" {ttl}\n", (tag, "bold"))
+        b.insert("end", " TIME ", ("lab",))
+        self._value(b, speed)                           # the player sets the speed ([ ]): green
+        b.insert("end", "   ", ())
+        self._value(b, key[2], computed=True)
+        b.insert("end", " elapsed\n", ("lab",))
+        b.insert("end", " ", ())
+        self._value(b, key[3], computed=True)
+        b.insert("end", " produced", ("lab",))
+        b.config(state="disabled")
 
     def _draw_library(self):
         """The Trompe Library in place of the rows: real sites, then the highlighted one in detail."""

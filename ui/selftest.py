@@ -117,6 +117,13 @@ def _check_state_features(app):
     want = app.res.generator.power_electric * 1.0
     if abs(app.scene.energy_j - e0 - want) > 1e-6 * want:
         problems.append(f"MWh counter grew by {app.scene.energy_j - e0:.1f} J, expected {want:.1f} J")
+    # the top board shows the running state, time speed, game clock and MWh produced
+    app.scene.game_s = 2 * 3600 + 15 * 60 + 7
+    app._draw_board()
+    board = app.board.get("1.0", "end")
+    for want_text in ("TROMPETEK", app.status()[0], "×10", "2:15:07 h elapsed", "MWh produced"):
+        if want_text not in board:
+            problems.append(f"top board is missing {want_text!r}: {board!r}")
     # save/load under a throwaway name so the player's quicksave is untouched
     app.commit(lambda: setattr(app.inputs, "head_height", 300 * FT))
     app.scene.game_s = 3 * 3600 + 125.0
