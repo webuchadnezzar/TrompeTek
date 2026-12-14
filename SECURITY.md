@@ -24,6 +24,15 @@
   temporary save (`_selftest.json`) in the folder above, and `--selftest --shots DIR` also
   saves screenshots of the game window into `DIR` with macOS's `screencapture` tool.
 
+## The browser version
+
+- It runs entirely in your browser tab: there is no server-side code, no account, no cookies and
+  no analytics. Nothing you do is sent anywhere, and nothing is stored: refreshing the page
+  starts over.
+- The page is served by GitHub Pages. Python for the browser (Pyodide, a pinned version) is
+  downloaded from the jsDelivr CDN (`cdn.jsdelivr.net`), so those two services see the
+  requests your browser makes to them, as for any website.
+
 ## Reporting a problem
 
 Please report security problems privately through

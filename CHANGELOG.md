@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Play in the browser** at https://webuchadnezzar.github.io/TrompeTek/. The game's own
+  Python runs in the page (Pyodide); a small stand-in for tkinter draws the same screen. A
+  loading page shows the download's progress. Refreshing starts a new game; nothing is kept.
+
 ## 0.7.1
 
 - A damaged or hand-edited save no longer breaks the app. Values that aren't numbers take

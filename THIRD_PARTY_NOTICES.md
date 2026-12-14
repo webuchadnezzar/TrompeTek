@@ -17,3 +17,9 @@ licence texts are inside the app at `TrompeTek.app/Contents/Resources/licenses/`
 
 `./build.sh` copies these files from the Python installation and PyInstaller package
 that it builds with, so they always match the versions in the app.
+
+## Browser version
+
+The browser version (`web/`) loads [Pyodide](https://pyodide.org) (Mozilla Public License 2.0),
+which includes CPython and its standard library (PSF License), from the jsDelivr CDN at run time.
+TrompeTek does not copy or redistribute those files.
