@@ -1,6 +1,7 @@
 """Main window: scene, power bar, readouts, status log, and the menu."""
 import copy
 import json
+import math
 import os
 import re
 import sys
@@ -11,7 +12,7 @@ import traceback
 from physics import Inputs, solve, default_params, ASSUMPTIONS, CATALOG, CATALOG_LIST, NOT_YET_MODELLED
 from physics import units as U
 from physics.failures import render
-from physics.model import to_dict, from_dict, MODEL_VERSION
+from physics.model import to_dict, from_dict, SaveError, MODEL_VERSION
 from physics.library import SITES
 from . import theme as T
 from .controls import MAIN, ENVIRONMENT, GENERATOR, OTHER, Action, advanced, nudge, show
@@ -20,7 +21,7 @@ from .scene import Scene, game_clock
 CANVAS_W, CANVAS_H = 880, 540
 FPS = 30
 MAX_DT = 0.1          # clamp long frames (window drag, sleep) so animation never jumps
-VERSION = "0.7"
+VERSION = "0.7.1"
 HISTORY = 200
 SAVE_DIR = os.path.expanduser("~/Library/Application Support/TrompeTek")
 ERROR_LOG = os.path.join(SAVE_DIR, "errors.log")
@@ -48,6 +49,15 @@ HELP_KEYS = [("↑ ↓", "select a row"), ("← →", "adjust   (shift = ×10)")
              ("I", "identify items on the drawing"), ("Z / Y", "undo / redo"), ("S / L", "quick save / load"),
              ("D", "failure dialogs on/off"), ("R", "reset"), ("H", "show / hide this help"),
              ("Q Q", "quit (press twice)")]
+
+def _counter(v, fallback):
+    """A saved game counter (energy, elapsed time): a finite number >= 0, else the fallback."""
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return fallback
+    return f if math.isfinite(f) and f >= 0 else fallback
+
 
 class App:
     def __init__(self, root):
@@ -187,12 +197,20 @@ class App:
             self.recompute()
 
     def save(self, name="quicksave"):
-        os.makedirs(SAVE_DIR, exist_ok=True)
         path = os.path.join(SAVE_DIR, f"{name}.json")
-        with open(path, "w") as fh:
-            game = {"energy_j": self.scene.energy_j, "game_s": self.scene.game_s}
-            json.dump({**to_dict(self.inputs, self.params), "game": game}, fh, indent=2)
-        self.toast = f"Saved to {path}"
+        game = {"energy_j": self.scene.energy_j, "game_s": self.scene.game_s}
+        tmp = path + ".tmp"
+        try:
+            os.makedirs(SAVE_DIR, exist_ok=True)
+            with open(tmp, "w") as fh:      # write aside, then swap in: a crash can't leave half a save
+                json.dump({**to_dict(self.inputs, self.params), "game": game}, fh, indent=2)
+                fh.flush()
+                os.fsync(fh.fileno())
+            os.replace(tmp, path)
+        except OSError as e:
+            self.toast = f"Couldn't save ({e.strerror or e}). Your last save is unchanged."
+        else:
+            self.toast = f"Saved to {path}"
         self._draw_log()
 
     def load(self, name="quicksave"):
@@ -201,14 +219,24 @@ class App:
             self.toast = "No quicksave yet (press S to save)."
             self._draw_log()
             return
-        with open(path) as fh:
-            data = json.load(fh)
-        inp, prm = from_dict(data)
-        game = data.get("game", {})
-        self.scene.energy_j = float(game.get("energy_j", self.scene.energy_j))
-        self.scene.game_s = float(game.get("game_s", self.scene.game_s))
+        notes = []
+        try:
+            with open(path) as fh:
+                data = json.load(fh)
+            inp, prm = from_dict(data, notes)
+            game = data.get("game", {})
+            if not isinstance(game, dict):
+                game = {}
+            energy = _counter(game.get("energy_j"), self.scene.energy_j)
+            game_s = _counter(game.get("game_s"), self.scene.game_s)
+        except (OSError, UnicodeDecodeError, ValueError, SaveError) as e:   # JSONDecodeError is a ValueError
+            self.toast = f"Couldn't read the save ({e}). Nothing was changed."
+            self._draw_log()
+            return
+        self.scene.energy_j, self.scene.game_s = energy, game_s
         self.commit(lambda: (setattr(self, "inputs", inp), setattr(self, "params", prm)))
-        self.toast = f"Loaded {path}"
+        fixed = f" Fixed {len(notes)} bad value{'s' if len(notes) != 1 else ''}: {notes[0]}" if notes else ""
+        self.toast = f"Loaded {path}.{fixed}"
         self._draw_log()
 
     def recompute(self):

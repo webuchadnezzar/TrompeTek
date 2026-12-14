@@ -490,3 +490,63 @@ def test_old_saves_take_the_recalibrated_defaults_unless_changed():
     assert from_dict(old)[1]["k_L"] == 0.002
     new = to_dict(Inputs(), {**default_params(), "alpha_max": 0.40})
     assert from_dict(new)[1]["alpha_max"] == 0.40                   # 0.7 saves are taken as they are
+
+
+def test_damaged_saves_load_safely():
+    """Hand-edited or corrupt saves never crash the solver: bad values take defaults or are clamped."""
+    import json
+    import math
+    from physics.model import from_dict, to_dict, SaveError, SPEC
+    from physics.assumptions import BY_KEY
+
+    good = to_dict(Inputs(), default_params())
+    first = next(iter(good["inputs"]))
+    cases = {
+        "NaN input": {first: float("nan")},
+        "inf input": {first: float("inf")},
+        "text input": {first: "abc"},
+        "bool input": {first: True},
+        "null input": {first: None},
+    }
+    for name, change in cases.items():
+        d = json.loads(json.dumps(good))
+        d["inputs"].update(change)
+        notes = []
+        inp, prm = from_dict(d, notes)
+        assert getattr(inp, first) == getattr(Inputs(), first), name
+        assert notes, name
+        assert math.isfinite(solve(inp, prm).p_gauge), name
+
+    for fill in (0.0, -1e9, 1e9, float("nan"), "x", None):
+        d = json.loads(json.dumps(good))
+        d["params"] = {k: fill for k in d["params"]}
+        notes = []
+        inp, prm = from_dict(d, notes)
+        for k, v in prm.items():
+            a = BY_KEY[k]
+            assert math.isfinite(v), k
+            if a.choices:
+                assert v in a.choices, k
+            elif a.adjustable:
+                assert a.lo <= v <= a.hi, (k, v)
+            else:
+                assert v == a.value, k                 # fixed assumptions can't be changed by a save
+        assert notes
+        assert math.isfinite(solve(inp, prm).p_gauge), fill
+
+    for junk in ([1, 2], "text", 3, None, {"inputs": [1, 2]}, {"params": "x"}):
+        with pytest.raises(SaveError):
+            from_dict(junk)
+
+    huge = json.loads(json.dumps(good))
+    huge["inputs"][first] = 1e30
+    inp, _ = from_dict(huge)
+    assert getattr(inp, first) == SPEC[first].hi
+
+
+def test_failures_md_is_current():
+    """FAILURES.md is generated; regenerate it rather than edit it by hand."""
+    path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "FAILURES.md")
+    with open(path) as fh:
+        assert fh.read() == to_markdown(), \
+            "FAILURES.md is stale: run  .venv/bin/python -m physics --failures > FAILURES.md"

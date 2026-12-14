@@ -6,6 +6,7 @@ cd "$(dirname "$0")"
 
 PY="${PYTHON:-/Library/Frameworks/Python.framework/Versions/3.13/bin/python3}"
 [ -x "$PY" ] || { echo "python.org Python 3.13 not found (https://www.python.org/downloads/macos/); or set PYTHON=/path/to/python3"; exit 1; }
+PYFW="$("$PY" -c 'import sys; print(sys.base_prefix)')"     # .../Python.framework/Versions/3.13
 
 if [ ! -x .venv/bin/python ]; then
   "$PY" -m venv .venv
@@ -13,10 +14,7 @@ fi
 .venv/bin/pip install -q -r requirements-dev.txt
 
 echo "== tests"
-.venv/bin/python -m pytest -q
-
-echo "== failure catalog -> FAILURES.md"
-.venv/bin/python -m physics --failures > FAILURES.md
+.venv/bin/python -m pytest -q          # includes a check that FAILURES.md is current
 
 echo "== app"
 VERSION=$(.venv/bin/python -c "import re;print(re.search(r'^VERSION = \"(.+)\"', open('ui/app.py').read(), re.M).group(1))")
@@ -25,14 +23,32 @@ VERSION=$(.venv/bin/python -c "import re;print(re.search(r'^VERSION = \"(.+)\"',
   --osx-bundle-identifier io.github.webuchadnezzar.trompetek \
   --target-arch universal2 \
   main.py
-/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" dist/TrompeTek.app/Contents/Info.plist
-codesign --force --deep --sign - dist/TrompeTek.app     # re-sign (ad hoc) after the plist edit
-codesign --verify --deep --strict dist/TrompeTek.app
+APP=dist/TrompeTek.app
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString $VERSION" "$APP/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Delete :CFBundleVersion" "$APP/Contents/Info.plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :CFBundleVersion string $VERSION" "$APP/Contents/Info.plist"
+/usr/libexec/PlistBuddy -c "Delete :NSHumanReadableCopyright" "$APP/Contents/Info.plist" 2>/dev/null || true
+/usr/libexec/PlistBuddy -c "Add :NSHumanReadableCopyright string Copyright (C) 2026 Webuchadnezzar. GPL-3.0." "$APP/Contents/Info.plist"
+
+# licences: TrompeTek's own, and those of what PyInstaller bundles (see THIRD_PARTY_NOTICES.md)
+LIC="$APP/Contents/Resources/licenses"
+mkdir -p "$LIC"
+cp LICENSE THIRD_PARTY_NOTICES.md "$LIC/"
+cp "$PYFW/Resources/English.lproj/Documentation/_sources/license.rst.txt" "$LIC/Python-and-bundled-libraries.txt"
+cp "$PYFW/Frameworks/Tcl.framework/Versions/8.6/Resources/license.terms" "$LIC/Tcl.txt"
+cp "$PYFW/Frameworks/Tk.framework/Versions/8.6/Resources/license.terms" "$LIC/Tk.txt"
+cp .venv/lib/python3.13/site-packages/pyinstaller-*.dist-info/licenses/COPYING.txt "$LIC/PyInstaller.txt"
+
+codesign --force --deep --sign - "$APP"     # re-sign (ad hoc) after editing the bundle
+codesign --verify --deep --strict "$APP"
 
 echo "== zip"
-rm -f dist/TrompeTek-macOS.zip
-ditto -c -k --sequesterRsrc --keepParent dist/TrompeTek.app dist/TrompeTek-macOS.zip
+ZIP=dist/TrompeTek-macOS.zip
+rm -f "$ZIP" "$ZIP.sha256"
+ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
+(cd dist && shasum -a 256 TrompeTek-macOS.zip > TrompeTek-macOS.zip.sha256)
 
-echo "Built: $(pwd)/dist/TrompeTek.app  (v$VERSION)"
-echo "       $(pwd)/dist/TrompeTek-macOS.zip"
+echo "Built: $(pwd)/$APP  (v$VERSION)"
+echo "       $(pwd)/$ZIP"
+echo "SHA-256: $(cut -d' ' -f1 "$ZIP.sha256")   (put this in the release notes)"
 echo "First launch: it is unsigned; see README (Install)."

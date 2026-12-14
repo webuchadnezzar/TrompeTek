@@ -1,0 +1,42 @@
+name: Bug report
+description: Something in TrompeTek doesn't work or looks wrong
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: What you did, what you expected, and what you saw. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: TrompeTek version
+      description: Shown under the TROMPETEK title in the app (for example v0.7.1), or the commit if you run from source.
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version and Mac
+      placeholder: e.g. macOS 15.2, Apple Silicon (M2)
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How you run it
+      options:
+        - The app from Releases
+        - From source (python main.py)
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Error log (if any)
+      description: >
+        The end of ~/Library/Application Support/TrompeTek/errors.log, if it exists.
+        Tracebacks include file paths with your macOS user name; replace it before posting if you like.
+      render: text
