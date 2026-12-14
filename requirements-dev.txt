@@ -1,2 +1,14 @@
-pytest
-pyinstaller
+# Build and test tools only (the game itself uses only the standard library).
+# Pinned so every build uses the same tools; to upgrade, change a version, run ./build.sh
+# and check the tests and the self-test still pass.
+pytest==9.2.0
+pyinstaller==6.22.3
+# their dependencies
+altgraph==0.17.5
+iniconfig==2.3.1
+macholib==1.16.4
+packaging==26.4
+pluggy==1.7.0
+Pygments==2.21.0
+pyinstaller-hooks-contrib==2026.11
+setuptools==84.2.1

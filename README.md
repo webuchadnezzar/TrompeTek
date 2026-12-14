@@ -1,4 +1,4 @@
-# TrompeTek (v0.7, sandbox)
+# TrompeTek
 
 A single-screen trompe simulator with a retro look. Change the trompe and the
 physics re-solves at once (about 6 ms); the cross-section animates from the
@@ -18,6 +18,9 @@ results.
 3. The app is not signed by Apple, so the first launch is blocked. Open it once, click
    **Done**, then go to **System Settings → Privacy & Security**, scroll down and click
    **Open Anyway**. (Or, in Terminal: `xattr -dr com.apple.quarantine /Applications/TrompeTek.app`.)
+
+To check your download, compare `shasum -a 256 TrompeTek-macOS.zip` with the SHA-256 in the
+release notes. What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 Runs on macOS 11 or later, Apple Silicon and Intel. Saves and the error log live in
 `~/Library/Application Support/TrompeTek/`.
@@ -89,6 +92,9 @@ You can also click a row, or its ◀ ▶ arrows.
 | `ui/selftest.py` | Drives the real window through every scenario, plus undo, save/load and dialogs |
 | `FAILURES.md` | Generated failure catalog |
 | `KNOWN_ISSUES.md` | Known limits of the model and the app |
+| `CHANGELOG.md` | What changed in each release |
+| `CONTRIBUTING.md` | How to propose changes, and the checks to run first |
+| `THIRD_PARTY_NOTICES.md` | Licences of what the macOS app bundles (Python, Tcl/Tk, PyInstaller) |
 
 ## Adding a failure mode
 
@@ -103,9 +109,11 @@ You can also click a row, or its ◀ ▶ arrows.
 
 ## License
 
+Copyright (C) 2026 Webuchadnezzar
+
 TrompeTek is free software under the [GNU General Public License v3.0](LICENSE). You may
 use, copy, modify and share it. If you publish or distribute a modified version, you must
 release its full source code under the same license.
 
 Not required by the license, but please send your improvements back: open a pull request
-or an issue at https://github.com/webuchadnezzar/TrompeTek.
+or an issue at https://github.com/webuchadnezzar/TrompeTek. See [CONTRIBUTING.md](CONTRIBUTING.md).

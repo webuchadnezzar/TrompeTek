@@ -5,17 +5,29 @@
 - Most of the code was written by an AI coding assistant (Claude) under human direction.
   It has not been audited or had a security review.
 - The macOS app is not signed or notarized by Apple. Download it only from this repository's
-  [Releases](https://github.com/webuchadnezzar/TrompeTek/releases) page, or build it yourself
-  from source with `./build.sh`.
+  [Releases](https://github.com/webuchadnezzar/TrompeTek/releases) page (each release lists the
+  zip's SHA-256 checksum), or build it yourself from source with `./build.sh`.
 - It is provided "as is", without warranty of any kind (see sections 15 and 16 of the
   [LICENSE](LICENSE)). You use it at your own risk.
 
-What it does on your machine: it is an offline game. It makes no network connections and
-reads or writes files only in `~/Library/Application Support/TrompeTek/` (saves and an error
-log).
+## What it does on your machine
+
+- It is an offline game. It makes no network connections. (The bundled Python includes its
+  standard networking modules, but TrompeTek never uses them.)
+- It reads and writes files only in `~/Library/Application Support/TrompeTek/`: the quicksave
+  (`quicksave.json`) and an error log (`errors.log`).
+- Once, on first launch, it renames a folder left by its pre-release name,
+  `~/Library/Application Support/Trompe Builder/`, to the folder above, if that exists.
+- Save files are plain JSON. Loading one never runs code from it; values that aren't valid
+  numbers are replaced by defaults and everything is clamped to its valid range.
+- Developer options only, when run from source: `python main.py --selftest` writes and deletes a
+  temporary save (`_selftest.json`) in the folder above, and `--selftest --shots DIR` also
+  saves screenshots of the game window into `DIR` with macOS's `screencapture` tool.
 
 ## Reporting a problem
 
-If you find a security issue, please open an issue at
-https://github.com/webuchadnezzar/TrompeTek/issues, or use GitHub's private vulnerability
-reporting from the repository's Security tab. There is no promised response time.
+Please report security problems privately through
+[GitHub's private vulnerability reporting](https://github.com/webuchadnezzar/TrompeTek/security/advisories/new)
+(the repository's **Security** tab → **Report a vulnerability**). Other bugs can go in a
+public [issue](https://github.com/webuchadnezzar/TrompeTek/issues). There is no promised
+response time.

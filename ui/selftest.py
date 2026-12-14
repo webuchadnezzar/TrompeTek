@@ -3,6 +3,7 @@
 python main.py --selftest [--shots DIR]   (exit code 1 if any UI callback raised)
 """
 import copy
+import math
 import os
 import subprocess
 import sys
@@ -138,10 +139,28 @@ def _check_state_features(app):
         problems.append("save/load lost the MWh produced")
     if app.scene.game_s != saved_t:
         problems.append("save/load lost the game clock")
-    try:
-        os.remove(os.path.join(app_mod.SAVE_DIR, "_selftest.json"))
-    except OSError:
-        pass
+    # a damaged save: the load is refused with a message and the design is untouched
+    path = os.path.join(app_mod.SAVE_DIR, "_selftest.json")
+    with open(path, "w") as fh:
+        fh.write('{"inputs": {"head_height": ')
+    before, before_p = copy.deepcopy(app.inputs), dict(app.params)
+    app.load("_selftest")
+    if app.inputs != before or "Couldn't read the save" not in app.toast:
+        problems.append(f"a corrupt save wasn't refused cleanly: {app.toast!r}")
+    # a save with bad numbers: loads, with the bad values replaced
+    with open(path, "w") as fh:
+        fh.write('{"inputs": {"head_height": NaN, "riser_d": "x"}, "params": {"k_L": -5, "C0": 0}, '
+                 '"game": {"energy_j": -1, "game_s": "x"}}')
+    app.load("_selftest")
+    if not (math.isfinite(app.inputs.head_height) and app.params["k_L"] >= 0 and "Fixed" in app.toast
+            and app.scene.energy_j >= 0):
+        problems.append(f"a save with bad numbers wasn't repaired: {app.toast!r}")
+    app.commit(lambda: (setattr(app, "inputs", before), setattr(app, "params", before_p)))
+    for leftover in (path, path + ".tmp"):
+        try:
+            os.remove(leftover)
+        except OSError:
+            pass
     # identify badges on both pages, every time-dilation step, extreme speed frames
     from . import theme as T
     app.commit(lambda: setattr(app, "inputs", Inputs()))

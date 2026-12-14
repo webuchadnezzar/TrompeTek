@@ -4,6 +4,7 @@ INPUT_SPECS is the single source of truth for every player input: label, display
 kind, valid range and menu step. The UI, presets, save files and the solver all
 read it, so a range is never defined twice.
 """
+import math
 from dataclasses import dataclass, field, fields, replace
 
 from .units import FT, IN, CFS, CFM
@@ -74,11 +75,37 @@ SPEC = {s.key: s for s in INPUT_SPECS}
 assert set(SPEC) == {f.name for f in fields(Inputs)}, "every input needs exactly one Spec"
 
 
+DEFAULT_INPUTS = Inputs()
+
+
+class SaveError(ValueError):
+    """A save file that can't be read as a TrompeTek design."""
+
+
+def _is_number(v):
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
+
+
+def _number(v):
+    """float(v) if v is a finite number (or a numeric string), else None."""
+    if isinstance(v, bool):
+        return None
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if math.isfinite(f) else None
+
+
 def sanitize(inp: Inputs):
     """Clamp to valid ranges. Returns (clean copy, notes about anything clamped)."""
     notes, changes = [], {}
     for s in INPUT_SPECS:
         v = getattr(inp, s.key)
+        if not _is_number(v):                  # NaN, inf or not a number: min/max would let NaN through
+            changes[s.key] = getattr(DEFAULT_INPUTS, s.key)
+            notes.append(f"{s.label} was not a valid number; reset to its default.")
+            continue
         cv = min(max(v, s.lo), s.hi)
         if cv != v:
             changes[s.key] = cv
@@ -103,23 +130,66 @@ def _older(v, than):
         return True
 
 
-def from_dict(d: dict):
-    """Inverse of to_dict. Unknown keys are ignored, missing ones take defaults."""
-    from .assumptions import default_params
+def from_dict(d: dict, notes: list | None = None):
+    """Inverse of to_dict. Unknown keys are ignored, missing ones take defaults.
+
+    Save files can be hand-edited or damaged, so nothing in them is trusted: a value that
+    isn't a finite number takes its default, inputs are clamped to INPUT_SPECS and the
+    model's assumptions to their own ranges (fixed assumptions always take their default).
+    Anything changed is described in `notes` if a list is given. Raises SaveError if the
+    file isn't a design at all.
+    """
+    from .assumptions import default_params, BY_KEY
+    notes = [] if notes is None else notes
+    if not isinstance(d, dict):
+        raise SaveError("not a TrompeTek save (expected a JSON object)")
+    raw, raw_params = d.get("inputs", {}), d.get("params", {})
+    if not isinstance(raw, dict) or not isinstance(raw_params, dict):
+        raise SaveError("not a TrompeTek save (inputs and params must be objects)")
     known = {f.name for f in fields(Inputs)}
-    raw = dict(d.get("inputs", {}))
+    raw = dict(raw)
     if "water_supply" in raw and "river_flow" not in raw:      # schema 1 saves: keep the same supply
-        div = Inputs.diversion
-        raw["diversion"], raw["river_flow"] = div, float(raw["water_supply"]) / div
-    inp = Inputs(**{k: float(v) for k, v in raw.items() if k in known})
+        supply = _number(raw["water_supply"])
+        if supply is not None:
+            div = Inputs.diversion
+            raw["diversion"], raw["river_flow"] = div, supply / div
+    vals = {}
+    for k, v in raw.items():
+        if k not in known:
+            continue
+        f = _number(v)
+        if f is None:
+            notes.append(f"{SPEC[k].label}: {v!r} is not a number; using the default.")
+        else:
+            vals[k] = f
+    inp, clamp_notes = sanitize(Inputs(**vals))
+    notes.extend(clamp_notes)
+
     base = default_params()
-    saved = {k: float(v) for k, v in d.get("params", {}).items() if k in base}
+    saved = {}
+    for k, v in raw_params.items():
+        if k not in base:
+            continue
+        a, f = BY_KEY[k], _number(v)
+        if f is None:
+            notes.append(f"{a.label}: {v!r} is not a number; using the default.")
+        elif not a.adjustable:
+            continue                                   # fixed in the model; a save can't change it
+        elif a.choices:
+            if any(abs(f - c) < 1e-9 for c in a.choices):
+                saved[k] = f
+            else:
+                notes.append(f"{a.label}: {f:g} is not one of its settings; using the default.")
+        else:
+            cf = min(max(f, a.lo), a.hi)
+            if cf != f:
+                notes.append(f"{a.label} clamped to its valid range.")
+            saved[k] = cf
     if _older(d.get("model", "0"), "0.7"):       # recalibrated in 0.7: untouched old defaults take the new ones
         for k, old in OLD_DEFAULTS_0_6.items():
             if k in saved and abs(saved[k] - old) < 1e-12:
                 del saved[k]
-    params = {**base, **saved}
-    return sanitize(inp)[0], params
+    return inp, {**base, **saved}
 
 
 @dataclass
