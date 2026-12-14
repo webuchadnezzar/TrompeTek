@@ -3,7 +3,7 @@
 Each site gives a value for every input (SI, like Inputs). `documented` lists the inputs taken
 from a record (sometimes converted, e.g. a delivery pressure turned into a riser column); every
 other input is an ESTIMATE made to fit the documented numbers, with
-the reasoning in `notes`. Sources and the full research notes are in RESEARCH_REAL_EXAMPLES.md.
+the reasoning in `notes`. Sources are in `sources`.
 
 Model geometry, so the conversions below make sense:
   head_height = headrace surface down to the chamber water surface (fall + depth below tailrace)

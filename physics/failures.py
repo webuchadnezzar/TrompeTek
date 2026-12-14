@@ -193,7 +193,7 @@ CATALOG = {m.id: m for m in CATALOG_LIST}
 
 # Failure ideas noticed but not yet modelled (candidates for future modes).
 NOT_YET_MODELLED = [
-    # --- from research on real installations (see RESEARCH_REAL_EXAMPLES.md) ---
+    # --- from research on real installations ---
     ("LOW_OXYGEN_AIR", "O₂ dissolves faster than N₂, so delivered air was ~17.6–17.7 % O₂ at real mines "
                        "(Victoria Mine, MI); lamps and candles burned poorly. The model already computes O₂."),
     ("RISER_AIRLIFT", "Dissolved gas comes back out as the water rises (the 'milky' tailrace at Ragged "
@@ -206,7 +206,7 @@ NOT_YET_MODELLED = [
     ("DEMAND_CENTRE_CLOSED", "The most common historical 'failure': the mine it served shut down "
                              "(Ainsworth after 13 years, Victoria after 16, Ragged Chutes after 72)."),
     ("INTAKE_PIPE_REPAIR", "Rare major maintenance: Ragged Chutes closed in 1961 to repair its air intake pipe."),
-    # --- pipe ratings (see PRESETS.md §7) ---
+    # --- pipe ratings ---
     ("PIPE_BURST", "Pressure across the wall exceeds burst (or rating × safety factor); usually at the "
                    "bottom of the riser/downcomer, or anywhere in a dry shaft."),
     ("PIPE_OVER_RATING", "Above the temperature-derated working pressure but below burst."),

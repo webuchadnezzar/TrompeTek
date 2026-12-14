@@ -4,6 +4,12 @@ A single-screen trompe simulator with a retro look. Change the trompe and the
 physics re-solves at once (about 6 ms); the cross-section animates from the
 results.
 
+> **Vibe-coded, no guarantees.** TrompeTek was written largely by an AI coding assistant
+> (Claude) under human direction. It has not had a security review, and the code is
+> unsigned. It comes with **no warranty and no security guarantee** of any kind: use it at
+> your own risk. The physics is an educational estimate, not an engineering tool; don't
+> use it to design or rate real equipment. See [SECURITY.md](SECURITY.md).
+
 ## Install (macOS)
 
 1. Download **TrompeTek-macOS.zip** from the
@@ -82,7 +88,7 @@ You can also click a row, or its ◀ ▶ arrows.
 | `ui/controls.py` | On-screen rows, built from `INPUT_SPECS` and the adjustable assumptions |
 | `ui/selftest.py` | Drives the real window through every scenario, plus undo, save/load and dialogs |
 | `FAILURES.md` | Generated failure catalog |
-| `ARCHITECTURE.md` | Structure, data flow, audit findings and backlog |
+| `KNOWN_ISSUES.md` | Known limits of the model and the app |
 
 ## Adding a failure mode
 
@@ -94,3 +100,12 @@ You can also click a row, or its ◀ ▶ arrows.
    an `_fx_<name>` function and register it in `FAILURE_FX`. A test fails if a
    catalog mode has no presentation.
 4. Add a test in `tests/test_physics.py` and a scenario in `ui/selftest.py`.
+
+## License
+
+TrompeTek is free software under the [GNU General Public License v3.0](LICENSE). You may
+use, copy, modify and share it. If you publish or distribute a modified version, you must
+release its full source code under the same license.
+
+Not required by the license, but please send your improvements back: open a pull request
+or an issue at https://github.com/webuchadnezzar/TrompeTek.

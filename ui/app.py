@@ -530,7 +530,7 @@ class App:
                 if note:
                     m.insert("end", f"     {note}\n", ("dim",))
         m.insert("end", "\n Model assumptions reset to their defaults on load.\n", ("dim",))
-        m.insert("end", " Sources: " + "; ".join(site.sources) + " (see RESEARCH_REAL_EXAMPLES.md)\n", ("dim",))
+        m.insert("end", " Sources: " + "; ".join(site.sources) + "\n", ("dim",))
         m.config(state="disabled")
         self._draw_settings()
 

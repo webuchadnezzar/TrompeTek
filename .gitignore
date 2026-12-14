@@ -6,3 +6,12 @@ __pycache__/
 *.pyc
 .DS_Store
 *.spec
+
+# internal notes and design docs (kept locally, not published)
+HANDOFF.md
+PLAN.md
+ARCHITECTURE.md
+PRESETS.md
+VARIABLES.md
+RESEARCH_REAL_EXAMPLES.md
+CLAUDE.md

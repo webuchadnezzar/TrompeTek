@@ -1,7 +1,7 @@
 # Known Issues: TrompeTek (model 0.7)
 
-Ordered roughly by how much each one affects the answers. The real-world
-evidence is in [RESEARCH_REAL_EXAMPLES.md](RESEARCH_REAL_EXAMPLES.md).
+Ordered roughly by how much each one affects the answers. Sources for the
+real-world sites are in `physics/library.py`.
 
 ## Model (physics)
 
@@ -91,7 +91,8 @@ evidence is in [RESEARCH_REAL_EXAMPLES.md](RESEARCH_REAL_EXAMPLES.md).
     renderer; to confirm in the real app.
 14. **Particle performance not measured.** Up to 400 bubbles and 600 particles
     redraw at 30 fps on the Tk canvas.
-15. **The app is unsigned.** The first launch needs right-click → Open.
+15. **The app is unsigned** and has had no security review (see SECURITY.md). The first
+    launch needs System Settings → Privacy & Security → Open Anyway.
 16. **Failure animations are first drafts.** One `_fx_*` function per mode, registered
     in `FAILURE_FX` in `ui/scene.py`, ready to customise. `NO_AIR`, `NO_PRESSURE` and
     `LOW_EFFICIENCY` have no dedicated animation yet.
@@ -156,7 +157,7 @@ of the water power lost as free-fall. Causes and fixes:
 - **Integration error in the downcomer march (was up to ~10 % of gauge pressure).**
   The first-order Euler step gave answers that depended on the slice count. Heun
   (2nd-order) integration brought the error under 0.1 %, and a resolution test
-  now guards it. Details are in `ARCHITECTURE.md`.
+  now guards it.
 - **A failure dialog could crash on redraw** once its queue was empty. It now
   closes itself, and the self-test covers it.
 
