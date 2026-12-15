@@ -22,4 +22,9 @@ that it builds with, so they always match the versions in the app.
 
 The browser version (`web/`) loads [Pyodide](https://pyodide.org) (Mozilla Public License 2.0),
 which includes CPython and its standard library (PSF License), from the jsDelivr CDN at run time.
-TrompeTek does not copy or redistribute those files.
+The release bundle (`TrompeTek-web-vX.Y.Z.zip`) does not contain those files.
+
+`build_web.py --with-pyodide` builds a bundle that does include Pyodide's core files, for sites
+that host it themselves. Pyodide's source code is at https://github.com/pyodide/pyodide and its
+licence at https://github.com/pyodide/pyodide/blob/main/LICENSE; anyone hosting that bundle
+should keep this notice with it.

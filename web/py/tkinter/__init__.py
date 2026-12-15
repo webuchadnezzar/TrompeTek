@@ -424,6 +424,11 @@ class Text(Widget):
         if self._height:
             s.height = f"{self._height * size * LINE_HEIGHT:.2f}px"
 
+    def cget(self, k):
+        if k not in ("width", "height"):
+            raise NotImplementedError(f"Text.cget({k!r})")
+        return getattr(self, "_" + k)
+
     def insert(self, index, text, tags=()):
         if index != "end":
             raise NotImplementedError(f"Text.insert at {index!r}")

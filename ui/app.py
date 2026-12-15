@@ -21,7 +21,8 @@ from .scene import Scene, game_clock
 CANVAS_W, CANVAS_H = 880, 540
 FPS = 30
 MAX_DT = 0.1          # clamp long frames (window drag, sleep) so animation never jumps
-VERSION = "0.7.1"
+VERSION = "0.8.0"
+READOUTS_W = 58          # characters across the readouts box
 HISTORY = 200
 WEB = sys.platform == "emscripten"   # the browser version (Pyodide): files last until the page reloads
 SAVE_DIR = os.path.expanduser("~/Library/Application Support/TrompeTek")
@@ -101,7 +102,7 @@ class App:
         bottom.pack(fill="x")
         txt = dict(bg=T.BG, fg=T.FG, font=T.FONT_SMALL, relief="flat", highlightthickness=1,
                    highlightbackground=T.DIM, wrap="word", cursor="arrow", takefocus=0)
-        self.readouts = tk.Text(bottom, width=58, height=14, **txt)
+        self.readouts = tk.Text(bottom, width=READOUTS_W, height=14, **txt)
         self.readouts.pack(side="left")
         self.log = tk.Text(bottom, width=62, height=14, **txt)
         self.log.pack(side="left", padx=(6, 0))
@@ -723,7 +724,9 @@ class App:
         w.config(height=len(rows))
         for i, (k, v, _tag) in enumerate(rows):
             w.insert("end", f" {k} ", ("lab",))
-            w.insert("end", "." * max(26 - len(k), 0) + " ", ("dim",))
+            # dot leader to column 28, shortened when a long value would otherwise wrap the line
+            dots = max(1, min(26 - len(k), READOUTS_W - 3 - len(k) - len(v)))
+            w.insert("end", "." * dots + " ", ("dim",))
             self._value(w, v, computed=True)       # every readout is a model result
             if i < len(rows) - 1:
                 w.insert("end", "\n")

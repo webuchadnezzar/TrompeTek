@@ -1,5 +1,6 @@
 #!/bin/bash
-# Build "TrompeTek.app" (universal: Apple Silicon + Intel) and dist/TrompeTek-macOS.zip.
+# Build "TrompeTek.app" (universal: Apple Silicon + Intel) and dist/TrompeTek-macOS.zip,
+# and the browser version's bundle dist/TrompeTek-web-vX.Y.Z.zip (build_web.py).
 # Needs python.org Python 3.13 (it ships Tk 8.6 and is universal2).
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -48,7 +49,12 @@ rm -f "$ZIP" "$ZIP.sha256"
 ditto -c -k --sequesterRsrc --keepParent "$APP" "$ZIP"
 (cd dist && shasum -a 256 TrompeTek-macOS.zip > TrompeTek-macOS.zip.sha256)
 
+echo "== web bundle"
+.venv/bin/python build_web.py
+
 echo "Built: $(pwd)/$APP  (v$VERSION)"
 echo "       $(pwd)/$ZIP"
 echo "SHA-256: $(cut -d' ' -f1 "$ZIP.sha256")   (put this in the release notes)"
+echo "Web:     $(pwd)/dist/TrompeTek-web-v$VERSION.zip"
+echo "SHA-256: $(cut -d' ' -f1 "dist/TrompeTek-web-v$VERSION.zip.sha256")   (this one too)"
 echo "First launch: it is unsigned; see README (Install)."

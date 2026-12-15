@@ -63,6 +63,9 @@ def schedule(app, shots=None):
             app.system = "metric"
         app.recompute()
         seen.update(f for f, _ in app.res.failures)
+        for p in _overflowing_lines(app):
+            print("CHECK FAILED:", name, p)
+            app.errors.append(p)
         state["i"] += 1
 
         def shot():
@@ -83,6 +86,18 @@ def schedule(app, shots=None):
         app.root.after(1500, shot)
 
     app.root.after(300, step)
+
+
+def _overflowing_lines(app):
+    """Lines too long for their box: Tk wraps them, which pushes the box's last line out of view."""
+    problems = []
+    for name in ("readouts", "board", "settings", "menu"):
+        w = getattr(app, name)
+        width = int(w.cget("width"))
+        for line in w.get("1.0", "end-1c").split("\n"):
+            if len(line) > width:
+                problems.append(f"{name}: {len(line)} characters in a {width}-wide box: {line.strip()!r}")
+    return problems
 
 
 def _check_state_features(app):
