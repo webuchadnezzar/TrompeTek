@@ -2,11 +2,17 @@
 // The loading screen shows real download progress; everything lives in this page only.
 "use strict";
 
-const PYODIDE_URL = "https://cdn.jsdelivr.net/pyodide/v314.0.8/full/";
+// Settings come from boot.js's own <script> tag in index.html, so hosts never need to edit this file:
+//   data-game-root  folder holding physics/ and ui/ ("../" in the repository, "py/" in the release bundle)
+//   data-pyodide    folder Pyodide is loaded from (default: the jsDelivr CDN; see HOSTING.md to self-host)
+const CONFIG = (document.currentScript && document.currentScript.dataset) || {};
+const PYODIDE_VERSION = "314.0.8";
+const PYODIDE_URL = new URL(CONFIG.pyodide || `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`,
+                            document.baseURI).href;
 // What Pyodide downloads that is worth a progress bar: the Python runtime and its standard library.
 const RUNTIME_BYTES = 9597892 + 2545550;
 
-// TrompeTek's files, relative to the folder above web/ (the repository root).
+// TrompeTek's files, relative to data-game-root.
 // tests/test_web.py checks this list against physics/ and ui/.
 const GAME_FILES = [
   "physics/__init__.py", "physics/__main__.py", "physics/airline.py", "physics/assumptions.py",
@@ -18,7 +24,7 @@ const GAME_FILES = [
 // The tkinter stand-in and the start-up module, relative to web/.
 const WEB_FILES = ["py/tkinter/__init__.py", "py/tkinter/font.py", "py/web_main.py"];
 
-const GAME_ROOT = new URL("../", document.baseURI);
+const GAME_ROOT = new URL(CONFIG.gameRoot || "../", document.baseURI);
 const WEB_ROOT = new URL("./", document.baseURI);
 const HOME = "/home/pyodide/trompetek";
 
@@ -38,7 +44,7 @@ function progress(pct, label) {
 const ticker = setInterval(() => {
   $("elapsed").textContent = ((performance.now() - t0) / 1000).toFixed(0) + " s";
   if (!finished && performance.now() - lastActivity > STALL_S * 1000) {
-    fail(new Error(`No progress for ${STALL_S} s. The download from cdn.jsdelivr.net may be blocked ` +
+    fail(new Error(`No progress for ${STALL_S} s. The download from ${new URL(PYODIDE_URL).host} may be blocked ` +
                    "(by a network filter or an extension) or very slow."));
   }
 }, 250);
@@ -72,6 +78,16 @@ async function fetchText(url) {
   return res.text();
 }
 
+function loadScript(src) {
+  return new Promise((resolve, reject) => {
+    const el = document.createElement("script");
+    el.src = src;
+    el.onload = resolve;
+    el.onerror = () => reject(new Error(`Failed to fetch ${src}`));
+    document.head.appendChild(el);
+  });
+}
+
 function fail(err) {
   if (finished) return;
   finished = true;
@@ -81,7 +97,7 @@ function fail(err) {
   $("status").textContent = "TrompeTek couldn't start.";
   let msg = String((err && err.message) || err);
   if (/failed to fetch|networkerror|load failed/i.test(msg)) {
-    msg = `A download failed (${msg}). Check your connection; some networks and extensions block cdn.jsdelivr.net, ` +
+    msg = `A download failed (${msg}). Check your connection; some networks and extensions block ${new URL(PYODIDE_URL).host}, ` +
           "where the browser's Python comes from.";
   }
   $("error").textContent = msg.slice(0, 2000);
@@ -109,6 +125,7 @@ async function main() {
   });
   let pyodide;
   try {
+    await loadScript(PYODIDE_URL + "pyodide.js");
     pyodide = await loadPyodide({ indexURL: PYODIDE_URL, stdout: (s) => console.log(s), stderr: (s) => console.warn(s) });
   } finally {
     restore();
@@ -147,6 +164,7 @@ web_main.start(selftest=${selftest ? "True" : "False"})
   setTimeout(() => { $("loader").style.display = "none"; }, 700);   // after its fade-out
   fitToWindow();
   window.addEventListener("resize", fitToWindow);
+  window.focus();                          // so the keys work straight away, also inside an <iframe>
 }
 
 main().catch(fail);

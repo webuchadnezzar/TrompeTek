@@ -22,6 +22,17 @@ http://localhost:8000/web/?selftest) and check the console says `UI errors: 0`. 
 only the parts of tkinter that `web/py/tkinter` provides; `tests/test_web.py` runs the self-test
 through it.
 
+## Releases (maintainer)
+
+1. Set `VERSION` in `ui/app.py` and add the version's section to `CHANGELOG.md`.
+2. `./build.sh` on a Mac: runs the tests and builds `dist/TrompeTek-macOS.zip` and
+   `dist/TrompeTek-web-vX.Y.Z.zip`, each with a `.sha256`.
+3. Check the web bundle: `python3 -m http.server -d dist/web 8000`, then open
+   http://localhost:8000/trompetek/?selftest (console: `UI errors: 0`).
+4. Tag `vX.Y.Z` on `main` and attach both zips and both `.sha256` files to the GitHub release,
+   with both checksums in the notes. Websites fetch the web zip by this exact name
+   (see [HOSTING.md](HOSTING.md)), so don't rename it.
+
 ## Guidelines
 
 - Keep the game on the Python standard library: no runtime dependencies.

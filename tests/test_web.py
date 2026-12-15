@@ -8,6 +8,9 @@ import os
 import re
 import subprocess
 import sys
+import zipfile
+
+import pytest
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -23,12 +26,46 @@ def test_boot_lists_every_game_file():
         assert os.path.exists(os.path.join(ROOT, "web", f)), f
 
 
-def test_pyodide_version_is_the_same_everywhere():
+def test_pyodide_version_is_set_in_one_place():
     with open(os.path.join(ROOT, "web", "boot.js")) as fh:
-        boot = re.findall(r"pyodide/(v[\d.]+)/", fh.read())
+        boot = fh.read()
+    assert re.search(r'PYODIDE_VERSION = "[\d.]+"', boot)
+    assert not re.search(r"pyodide/v[\d.]+", boot), "use PYODIDE_VERSION"
     with open(os.path.join(ROOT, "web", "index.html")) as fh:
-        page = re.findall(r"pyodide/(v[\d.]+)/", fh.read())
-    assert len(set(boot + page)) == 1, (boot, page)
+        page = fh.read()
+    assert "cdn.jsdelivr.net" not in page, "boot.js loads Pyodide; the page shouldn't"
+    assert page.count('data-game-root="../"') == 1
+
+
+def _build_bundle(out):
+    sys.path.insert(0, ROOT)
+    try:
+        import build_web
+    finally:
+        sys.path.remove(ROOT)
+    return build_web.build(str(out))
+
+
+def test_release_bundle(tmp_path):
+    zip_a, sha_a = _build_bundle(tmp_path / "a")
+    zip_b, sha_b = _build_bundle(tmp_path / "b")
+    assert sha_a == sha_b, "the bundle should be reproducible"
+    with zipfile.ZipFile(zip_a) as z:
+        names = set(z.namelist())
+        page = z.read("trompetek/index.html").decode()
+        version = z.read("trompetek/VERSION").decode().strip()
+    assert all(n.startswith("trompetek/") for n in names)
+    assert not any("__pycache__" in n or n.endswith(".pyc") for n in names)
+    for f in ("index.html", "boot.js", "tk.js", "style.css", "loader-art.js", "favicon.svg", "LICENSE",
+              "HOSTING.md", "THIRD_PARTY_NOTICES.md", "py/web_main.py", "py/tkinter/__init__.py",
+              "py/physics/model.py", "py/ui/app.py"):
+        assert f"trompetek/{f}" in names, f
+    assert 'data-game-root="py/"' in page and 'data-game-root="../"' not in page
+    with open(os.path.join(ROOT, "ui", "app.py")) as fh:
+        assert f'VERSION = "{version}"' in fh.read()
+    assert os.path.basename(zip_a) == f"TrompeTek-web-v{version}.zip"
+    with open(zip_a + ".sha256") as fh:
+        assert fh.read() == f"{sha_a}  TrompeTek-web-v{version}.zip\n"
 
 
 FAKE_BROWSER = r'''
@@ -80,10 +117,10 @@ ffi.create_proxy = ffi.create_once_callable = lambda f: f
 sys.modules.update({"js": js, "pyodide": types.ModuleType("pyodide"), "pyodide.ffi": ffi})
 sys.platform = "emscripten"
 
-sys.path[:0] = [sys.argv[1] + "/web/py", sys.argv[1]]
+sys.path[:0] = [sys.argv[1], sys.argv[2]]      # the tkinter stand-in and web_main; physics and ui
 import web_main
 import ui.app as app_mod
-app_mod.SAVE_DIR = sys.argv[2]
+app_mod.SAVE_DIR = sys.argv[3]
 
 def run_frames():
     while frames:
@@ -123,10 +160,16 @@ print("QUIT", handlers.get("quit"))
 '''
 
 
-def test_web_shim_runs_the_ui_selftest(tmp_path):
+@pytest.mark.parametrize("layout", ["repository", "bundle"])
+def test_web_shim_runs_the_ui_selftest(tmp_path, layout):
+    if layout == "repository":
+        web_py, game = os.path.join(ROOT, "web", "py"), ROOT
+    else:
+        zip_path, _ = _build_bundle(tmp_path / "dist")
+        web_py = game = str(tmp_path / "dist" / "web" / "trompetek" / "py")
     script = tmp_path / "fake_browser.py"
     script.write_text(FAKE_BROWSER)
-    r = subprocess.run([sys.executable, "-I", str(script), ROOT, str(tmp_path / "saves")],
+    r = subprocess.run([sys.executable, "-I", str(script), web_py, game, str(tmp_path / "saves")],
                        capture_output=True, text=True, timeout=300, cwd=tmp_path)
     out = r.stdout + r.stderr
     assert r.returncode == 0, out[-3000:]

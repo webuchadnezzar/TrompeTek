@@ -18,6 +18,11 @@ about 12 MB, which the browser caches. Nothing is kept: refreshing starts a new 
 save (S) lasts only until you refresh. It works best with a keyboard, on a screen at least
 about 1,250 px wide (it shrinks to fit smaller windows).
 
+**On your own website:** each release has `TrompeTek-web-vX.Y.Z.zip`, a folder of static
+files that any web host can serve, at any address or in an `<iframe>`. See
+[HOSTING.md](HOSTING.md) for how to pull it into your site's repository, embed it, and host
+Python for the browser yourself.
+
 ## Install (macOS)
 
 1. Download **TrompeTek-macOS.zip** from the
@@ -42,7 +47,8 @@ Homebrew Python needs `brew install python-tk`). The game itself uses only the s
 git clone https://github.com/webuchadnezzar/TrompeTek.git && cd TrompeTek
 python3.13 main.py                          # play
 
-./build.sh                                  # venv, tests, FAILURES.md, dist/TrompeTek.app + zip
+./build.sh                                  # venv, tests, dist/TrompeTek.app + zip, web bundle
+python3 build_web.py                        # only the web bundle: dist/TrompeTek-web-vX.Y.Z.zip
 .venv/bin/python -m physics                 # results table for the default trompe (--metric)
 .venv/bin/python -m physics --failures      # failure catalog as Markdown
 .venv/bin/python -m pytest -q               # physics tests
@@ -106,6 +112,8 @@ You can also click a row, or its ◀ ▶ arrows.
 | `ui/controls.py` | On-screen rows, built from `INPUT_SPECS` and the adjustable assumptions |
 | `ui/selftest.py` | Drives the real window through every scenario, plus undo, save/load and dialogs |
 | `web/` | The browser version: loading page (`index.html`, `boot.js`), and a small stand-in for tkinter (`web/py/tkinter`) that draws the same UI in the page |
+| `build_web.py` | Builds the browser version's release bundle (`dist/TrompeTek-web-vX.Y.Z.zip`) |
+| `HOSTING.md` | How to host the browser version on your own website |
 | `FAILURES.md` | Generated failure catalog |
 | `KNOWN_ISSUES.md` | Known limits of the model and the app |
 | `CHANGELOG.md` | What changed in each release |

@@ -32,6 +32,9 @@
 - The page is served by GitHub Pages. Python for the browser (Pyodide, a pinned version) is
   downloaded from the jsDelivr CDN (`cdn.jsdelivr.net`), so those two services see the
   requests your browser makes to them, as for any website.
+- Other sites can host the same files (see [HOSTING.md](HOSTING.md)); there, that site's host
+  sees the requests instead of GitHub Pages. A site can also host Pyodide itself, so the browser
+  makes no requests to jsDelivr.
 
 ## Reporting a problem
 
