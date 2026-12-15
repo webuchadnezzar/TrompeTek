@@ -1,0 +1,78 @@
+/* TrompeTek in the browser: retro black and green, like the app. */
+:root {
+  --bg: #000;
+  --fg: #33ff33;
+  --dim: #1c9c1c;
+  --hi: #ffe14d;
+  --water: #2a7fff;
+  --red: #ff4040;
+  --mono: Menlo, Monaco, Consolas, "DejaVu Sans Mono", "Liberation Mono", monospace;
+}
+html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: var(--mono); }
+body { min-height: 100vh; }
+a { color: var(--hi); }
+
+/* ---- the game (built by web/py/tkinter) ---- */
+#tk-root { display: inline-flex; padding: 0; visibility: hidden; }
+body.ready #tk-root { visibility: visible; }
+.tk-text {
+  box-sizing: content-box;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: none;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: default;
+}
+.tk-text::-webkit-scrollbar { display: none; }
+.tk-canvas { line-height: 0; }
+.tk-canvas canvas { display: block; }
+
+/* ---- loading screen ---- */
+#loader {
+  position: fixed; inset: 0; z-index: 100;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--bg);
+  transition: opacity 0.5s ease;
+}
+body.ready #loader { opacity: 0; pointer-events: none; }
+.box {
+  width: min(560px, calc(100vw - 32px));
+  border: 2px solid var(--fg);
+  padding: 22px 26px 18px;
+  box-shadow: 0 0 24px rgba(51, 255, 51, 0.25);
+}
+h1 {
+  margin: 0; font-size: 34px; letter-spacing: 6px; text-align: center;
+  text-shadow: 0 0 8px rgba(51, 255, 51, 0.7);
+}
+.sub { margin: 4px 0 12px; text-align: center; color: var(--hi); font-size: 13px; }
+#trompe { display: block; margin: 0 auto 14px; width: 300px; max-width: 100%; height: auto; }
+.bar { height: 14px; border: 1px solid var(--fg); padding: 2px; }
+#bar-fill {
+  height: 100%; width: 0; background: var(--fg);
+  transition: width 0.25s linear;
+  background-image: repeating-linear-gradient(90deg, transparent 0 9px, rgba(0, 0, 0, 0.55) 9px 11px);
+}
+.row { margin: 8px 0 0; font-size: 13px; min-height: 1.2em; }
+.dim, .dim a { color: var(--dim); }
+.hi { color: var(--hi); }
+.notes { margin-top: 16px; border-top: 1px dashed var(--dim); padding-top: 6px; font-size: 12px; line-height: 1.5; }
+.notes p { margin: 8px 0 0; }
+#error { display: none; color: var(--red); white-space: pre-wrap; font-size: 12px; max-height: 8em; overflow: auto; }
+.failed-only { display: none; font-size: 13px; }
+body.failed #error, body.failed .failed-only { display: block; }
+body.failed #status { color: var(--red); }
+body.failed #bar-fill { background: var(--red); }
+
+/* ---- after Q Q ---- */
+#quit { display: none; padding: 40px; font-size: 16px; }
+body.quit #quit { display: block; }
+body.quit #tk-root { display: none; }
+.noscript { padding: 40px; }
+
+@media (prefers-reduced-motion: reduce) {
+  #loader, #bar-fill { transition: none; }
+}

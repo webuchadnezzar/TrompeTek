@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrompeTek</title>
+<meta name="description" content="A retro trompe (hydraulic air compressor) sandbox with real physics. Runs in your browser.">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="loader" role="status" aria-live="polite">
+  <div class="box">
+    <h1>TROMPETEK</h1>
+    <p class="sub">a trompe (hydraulic air compressor) sandbox</p>
+    <canvas id="trompe" width="300" height="170" aria-hidden="true"></canvas>
+    <div class="bar" aria-hidden="true"><div id="bar-fill"></div></div>
+    <p class="row"><span id="status">Starting…</span></p>
+    <p class="row dim"><span id="bar-pct">0%</span> · <span id="bytes">0.0 MB</span> · <span id="elapsed">0 s</span></p>
+    <pre id="error"></pre>
+    <p class="failed-only">Try refreshing the page, or use the
+      <a href="https://github.com/webuchadnezzar/TrompeTek/releases/latest">macOS app</a>.</p>
+    <div class="notes">
+      <p><span class="hi">How to play:</span> it's a keyboard game. <b>↑ ↓</b> pick a row, <b>← →</b> change it,
+        <b>H</b> shows every key. You can also click rows and their ◀ ▶ arrows.</p>
+      <p><span class="hi">Nothing is kept:</span> refreshing the page starts a new trompe.
+        The whole game runs in your browser; no server, no account.</p>
+      <p class="dim">Vibe-coded with an AI assistant, with no warranty and no security guarantee. The physics is an
+        educational estimate, not an engineering tool.
+        <a href="https://github.com/webuchadnezzar/TrompeTek">Source (GPL-3.0)</a></p>
+    </div>
+  </div>
+</div>
+
+<div id="quit">TrompeTek has quit. <a href="">Refresh the page</a> to start again.</div>
+<div id="tk-root"></div>
+<noscript><p class="noscript">TrompeTek needs JavaScript (it runs Python in your browser).</p></noscript>
+
+<script src="loader-art.js"></script>
+<script src="tk.js"></script>
+<script src="https://cdn.jsdelivr.net/pyodide/v314.0.8/full/pyodide.js"></script>
+<script src="boot.js"></script>
+</body>
+</html>

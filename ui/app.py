@@ -23,6 +23,7 @@ FPS = 30
 MAX_DT = 0.1          # clamp long frames (window drag, sleep) so animation never jumps
 VERSION = "0.7.1"
 HISTORY = 200
+WEB = sys.platform == "emscripten"   # the browser version (Pyodide): files last until the page reloads
 SAVE_DIR = os.path.expanduser("~/Library/Application Support/TrompeTek")
 ERROR_LOG = os.path.join(SAVE_DIR, "errors.log")
 _OLD_SAVE_DIR = os.path.expanduser("~/Library/Application Support/Trompe Builder")
@@ -210,7 +211,8 @@ class App:
         except OSError as e:
             self.toast = f"Couldn't save ({e.strerror or e}). Your last save is unchanged."
         else:
-            self.toast = f"Saved to {path}"
+            self.toast = ("Saved. In the browser a save lasts until you refresh the page." if WEB
+                          else f"Saved to {path}")
         self._draw_log()
 
     def load(self, name="quicksave"):
@@ -236,7 +238,7 @@ class App:
         self.scene.energy_j, self.scene.game_s = energy, game_s
         self.commit(lambda: (setattr(self, "inputs", inp), setattr(self, "params", prm)))
         fixed = f" Fixed {len(notes)} bad value{'s' if len(notes) != 1 else ''}: {notes[0]}" if notes else ""
-        self.toast = f"Loaded {path}.{fixed}"
+        self.toast = f"Loaded {'your save' if WEB else path}.{fixed}"
         self._draw_log()
 
     def recompute(self):
@@ -492,11 +494,13 @@ class App:
                 row_tags = ("sel",) if selected else ()
                 if selected:
                     sel_line = m.index("end-1c").split(".")[0]
+                hint = f"{ctl.hint} ENTER ▶" if isinstance(ctl, Action) else ""
+                width = 34 - max(0, len(hint) - 15)         # a long tool hint takes room from the label
                 m.insert("end", " ")
-                self._clickable(m, f"{i + 1:>2} {label:<34}", row_tags or ("lab",), lambda g=g: self._select(g))
+                self._clickable(m, f"{i + 1:>2} {label:<{width}}", row_tags or ("lab",), lambda g=g: self._select(g))
                 m.insert("end", " ")
                 if isinstance(ctl, Action):
-                    self._clickable(m, f"{ctl.hint + ' ENTER ▶':>15}", row_tags or ("hi",),
+                    self._clickable(m, f"{hint:>15}", row_tags or ("hi",),
                                     lambda k=ctl.key: self.activate(k))
                     m.insert("end", "\n")
                     g += 1

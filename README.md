@@ -10,6 +10,14 @@ results.
 > your own risk. The physics is an educational estimate, not an engineering tool; don't
 > use it to design or rate real equipment. See [SECURITY.md](SECURITY.md).
 
+## Play in your browser
+
+**https://webuchadnezzar.github.io/TrompeTek/**: no install. The whole game runs in the page
+(Python compiled to WebAssembly, via [Pyodide](https://pyodide.org)). The first visit downloads
+about 12 MB, which the browser caches. Nothing is kept: refreshing starts a new trompe, and a
+save (S) lasts only until you refresh. It works best with a keyboard, on a screen at least
+about 1,250 px wide (it shrinks to fit smaller windows).
+
 ## Install (macOS)
 
 1. Download **TrompeTek-macOS.zip** from the
@@ -39,6 +47,13 @@ python3.13 main.py                          # play
 .venv/bin/python -m physics --failures      # failure catalog as Markdown
 .venv/bin/python -m pytest -q               # physics tests
 .venv/bin/python main.py --selftest         # drive every failure scenario through the UI
+```
+
+To try the browser version locally, serve the repository root and open `/web/`
+(add `?selftest` to run the UI self-test in the page; the browser console prints `UI errors: 0`):
+
+```bash
+python3 -m http.server 8000      # then open http://localhost:8000/web/
 ```
 
 ## Keys
@@ -90,6 +105,7 @@ You can also click a row, or its ◀ ▶ arrows.
 | `ui/app.py` | Window, game loop, undo/redo, save/load, menu, readouts, log, overlays and failure dialogs |
 | `ui/controls.py` | On-screen rows, built from `INPUT_SPECS` and the adjustable assumptions |
 | `ui/selftest.py` | Drives the real window through every scenario, plus undo, save/load and dialogs |
+| `web/` | The browser version: loading page (`index.html`, `boot.js`), and a small stand-in for tkinter (`web/py/tkinter`) that draws the same UI in the page |
 | `FAILURES.md` | Generated failure catalog |
 | `KNOWN_ISSUES.md` | Known limits of the model and the app |
 | `CHANGELOG.md` | What changed in each release |

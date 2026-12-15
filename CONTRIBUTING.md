@@ -17,6 +17,11 @@ Ideas, bug reports and pull requests are welcome from anyone.
   .venv/bin/python main.py --selftest         # drives the real window: must print "UI errors: 0"
   ```
 
+If you change the UI, also open the browser version locally (`python3 -m http.server 8000`, then
+http://localhost:8000/web/?selftest) and check the console says `UI errors: 0`. The UI may use
+only the parts of tkinter that `web/py/tkinter` provides; `tests/test_web.py` runs the self-test
+through it.
+
 ## Guidelines
 
 - Keep the game on the Python standard library: no runtime dependencies.
