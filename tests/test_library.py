@@ -49,8 +49,8 @@ def test_dynamic_earth_dissolves_little():
 
 
 def test_pactola_design_study():
-    """The saved sweep result: about 51 kW of air at about 56 psi from 10 cfs (10% of a 100 cfs river)."""
+    """The saved sweep result: about 47 kW of air at about 58 psi (1,396 m up) from 10 cfs (10% of a 100 cfs river)."""
     r = solve(SITE["pactola"].make_inputs(), default_params())
     assert r.q_water == pytest.approx(10 * 0.3048 ** 3, rel=0.01)
-    assert r.power_air == pytest.approx(51e3, rel=0.05)
-    assert r.p_gauge == pytest.approx(56 * PSI, rel=0.05)
+    assert r.power_air == pytest.approx(47e3, rel=0.05)
+    assert r.p_gauge == pytest.approx(58 * PSI, rel=0.05)
