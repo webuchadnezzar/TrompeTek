@@ -21,7 +21,8 @@ def test_site_runs_at_its_recorded_pressure(key):
     r = solve(SITE[key].make_inputs(), default_params())
     assert r.running
     assert r.air_delivered_std > 0
-    assert r.p_gauge == pytest.approx(SITE[key].measured["p_gauge"], rel=0.06)
+    if SITE[key].measured.get("p_gauge") is not None:       # design studies have no record
+        assert r.p_gauge == pytest.approx(SITE[key].measured["p_gauge"], rel=0.06)
     assert not any(f == "AIR_STARVED" for f, _ in r.failures)     # power target fits the air
 
 
@@ -45,3 +46,11 @@ def test_dynamic_earth_dissolves_little():
     r = solve(SITE["dynamic_earth"].make_inputs(), default_params())
     assert 0.005 < r.dissolved_frac < 0.03
     assert r.q_water == pytest.approx(0.400, rel=0.01)       # the documented flow now passes
+
+
+def test_pactola_design_study():
+    """The saved sweep result: about 51 kW of air at about 56 psi from 10 cfs (10% of a 100 cfs river)."""
+    r = solve(SITE["pactola"].make_inputs(), default_params())
+    assert r.q_water == pytest.approx(10 * 0.3048 ** 3, rel=0.01)
+    assert r.power_air == pytest.approx(51e3, rel=0.05)
+    assert r.p_gauge == pytest.approx(56 * PSI, rel=0.05)
